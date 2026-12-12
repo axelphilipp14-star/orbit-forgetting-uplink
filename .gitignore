@@ -1,0 +1,4 @@
+__pycache__/
+*.pyc
+p12_sortie/
+.DS_Store
