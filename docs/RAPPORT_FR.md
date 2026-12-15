@@ -1,6 +1,7 @@
 # Projet 12 — Apprendre sans oublier : rapport final
 
 Rapport final, 12/12/2026, après 6 expériences sur Kaggle (10 au 12/12). Version anglaise : [REPORT.md](REPORT.md). Les plans détaillés et les notes de travail sont restés privés ; les chiffres bruts sont dans `results/`.
+**Mis à jour le 15/12/2026** : phases 4 à 6 (choisir avec une vue à jour) ajoutées en section 12.
 
 ## En 3 minutes, pour quelqu'un qui ne connaît pas l'IA
 - **Le problème.** Un satellite apprend une nouvelle tâche en orbite, et il oublie l'ancienne. Pour réviser, il faudrait qu'on lui renvoie des exemples depuis le sol. Mais la liaison montante est minuscule : environ 100 Ko par jour sur un nanosatellite comme SpIRIT.
@@ -109,9 +110,29 @@ Chaque fois qu'on triple le nombre d'images, on gagne ~10 points, jusqu'à 135. 
 ## 11. Ce qui reste ouvert
 1. **Confirmer l'auto-étiquetage au hasard ailleurs** : sur un jeu de test neuf, un découpage par lieu, ou un autre jeu d'images. C'est la condition pour en faire une découverte qui tient.
 2. **Un meilleur résumé que la moyenne** : plusieurs moyennes par classe, ou des images de synthèse.
-3. **Choisir avec une vue à jour** : le satellite décrit ses images au sol en quelques octets, et le sol choisit à partir de ça.
+3. **Choisir avec une vue à jour** : le satellite décrit ses images au sol en quelques octets, et le sol choisit à partir de ça. **Testé les 14–15/12 (phases 4 à 6) : ne bat pas le hasard. Voir section 12.**
 4. **L'anomalie du replay** : comprendre pourquoi le replay pendant la tâche 2 abîme la réparation.
 5. **FeTrIL sans descendre tout le corps** : 73 % du plafond pour 5 Ko montants, mais il faut d'abord descendre 22 Mo.
+
+## 12. Suite (14–15/12/2026) : choisir les images avec une vue à jour — phases 4 à 6
+La piste 3 de « Ce qui reste ouvert » a été testée en trois expériences de plus, avec les mêmes règles (plan critiqué par GPT, règle de décision écrite avant, graines neuves). L'idée : en phase 2, le sol choisissait avec le modèle d'avant le lancement, une vue périmée. Et s'il avait une vue à jour ? Le satellite apprend à bord une **carte de dérive** (comment ses traits ont bougé) et la descend au sol. Réduite au **rang 8**, elle pèse 17 Ko (28 Ko avec la tête).
+
+| Phase (date) | Question | Réponse mesurée | Verdict |
+| --- | --- | --- | --- |
+| **4** (14/12) | Une vue à jour sauve-t-elle le choix des images ? | Non pour la couverture : même avec une vue parfaite, −4 à −10 points. Viser les images mal classées avec la carte : +2,6 [+1,3 ; +3,9] à 15 images par classe, mais 0 à 45 images et sur deux autres tirages de classes. | H7 indéterminée ; H8 effet positif < 3 points |
+| **5** (14/12) | Garder les images mal classées mais « typiques » (proches du centre de leur classe) ? | −2,2 [−4,1 ; −0,1]. Choisir « typique » fait perdre la variété, et la variété est ce qui compte le plus (+3,7 points par écart-type). Le +2,6 de la phase 4 ne se répète pas. | H9 perdue |
+| **6** (15/12) | Tirer au hasard après avoir retiré les images les plus faciles (le meilleur signal exploratoire de la phase 5) ? | −0,2 [−2,0 ; +1,6] sur 20 graines neuves. Même avec la vraie vue : +0,5 à +0,9 seulement. | H10 perdue |
+
+**Ce que ces trois phases ajoutent :**
+1. **Aucune règle de choix ne bat le hasard sur ce montage**, même avec une vue parfaite du modèle à jour : couverture, erreurs, erreurs typiques, typiques, sans les faciles. La meilleure, avec la vue parfaite, gagne ~1 à 4 points à 15 images par classe, et rien à 45.
+2. **La raison, mesurée :** le hasard est divers par construction. Toute règle qui resserre le choix (atypiques, typiques) perd de la variété, et la réparation de la dernière couche profite surtout de la variété. Des images plus dures (plus d'erreurs, perte plus forte) n'aident presque pas.
+3. **La carte de dérive est bon marché, mais floue.** Au rang 8, elle garde l'essentiel de la carte pleine (30 fois moins d'octets), mais elle ne repère les images faciles qu'à peine mieux que le hasard.
+4. **Deux effets exploratoires de suite ont disparu** quand on les a refaits sur des graines neuves (phase 4 → 5, puis 5 → 6). Avec ~20 conditions sur 10 graines, un ou deux intervalles au-dessus de 0 par hasard sont attendus. C'est pour ça que chaque idée tirée des données a été refaite avant d'être crue.
+5. **Le hasard plafonne vite** (phase 6, 20 graines) : 78 % du plafond à 15 images par classe, 84 % à 30, puis ~87 % de 90 à 135.
+
+**Réponse mise à jour au trou (c)** : non, et maintenant même avec une vue à jour. Pour économiser des octets, le levier n'est pas *quelles* images envoyer, mais *combien* (le bas de la courbe, de 5 à 30 images par classe) ou *comment réparer* (plus que la dernière couche). La piste « choisir les images » est close.
+
+Coût de la suite : ~1 h 20 de GPU T4 (17, 27 et 38 min), soit ~4 h 10 en tout pour le projet. Données : `p12_phase4.json`, `p12_phase5.json`, `p12_phase6.json`.
 
 ## Sources
 - Données et mesures : `results/p12_phase1.json`, `p12_phase2.json`, `p12_phase3.json`, `p12_phase3b.json` (mesurées sur Kaggle du 10 au 12/12/2026). Confiance haute sur ce montage.

@@ -1,6 +1,7 @@
 # How many uplink bytes does it take to repair forgetting in orbit?
 
 Final report, 12 December 2026. Six experiments on Kaggle (free T4 GPU), 10 to 12 December 2026. French version: [RAPPORT_FR.md](RAPPORT_FR.md). Raw numbers: `results/`.
+**Updated 15 Dec 2026**: phases 4 to 6 (choosing with an up-to-date view) added as section 12.
 
 ## The short version
 - **The problem.** A satellite learns a new task in orbit and forgets the old one. To revise, the ground would have to send old examples back up. But the uplink is tiny: about 100 KB per day on a nanosatellite like SpIRIT.
@@ -104,9 +105,29 @@ Each time the number of images triples, the share gains about 10 points, up to 1
 ## 11. Still open
 1. **Confirm random self-labelling elsewhere**: a fresh test set, a split by place, or another image dataset.
 2. **A better summary than the mean**: several means per class, or synthetic images.
-3. **Choose with an up-to-date view**: the satellite describes its images to the ground in a few bytes, and the ground picks from that.
+3. **Choose with an up-to-date view**: the satellite describes its images to the ground in a few bytes, and the ground picks from that. **Tested on 14–15 Dec (phases 4 to 6): does not beat random. See section 12.**
 4. **The replay anomaly**: why replay during task 2 hurts the repair.
 5. **FeTrIL without sending the whole body down**: 73 % of the ceiling for 5 KB up, but it first needs 22 MB down.
+
+## 12. Follow-up (14–15 Dec 2026): choosing images with an up-to-date view — phases 4 to 6
+Open item 3 ("choose with an up-to-date view") was tested in three more experiments, under the same rules (plan reviewed by GPT, decision rule written before, new seeds). The idea: in phase 2 the ground chose with the pre-launch model, an out-of-date view. What if it had a current one? The satellite learns on board a **drift map** (how its features moved) and sends it down. Cut to **rank 8**, it weighs 17 KB (28 KB with the last layer).
+
+| Phase (date) | Question | Measured answer | Verdict |
+| --- | --- | --- | --- |
+| **4** (14 Dec) | Does an up-to-date view rescue image selection? | Not for coverage: even with a perfect view, −4 to −10 points. Targeting misclassified images with the map: +2.6 [+1.3; +3.9] at 15 images per class, but 0 at 45 and on two other class draws. | H7 undetermined; H8 positive but < 3 points |
+| **5** (14 Dec) | Keep misclassified but "typical" images (close to their class centre)? | −2.2 [−4.1; −0.1]. Picking "typical" kills diversity, and diversity matters most (+3.7 points per SD). Phase 4's +2.6 does not replicate. | H9 lost |
+| **6** (15 Dec) | Random picks after removing the easiest images (phase 5's best exploratory signal)? | −0.2 [−2.0; +1.6] on 20 new seeds. Even with the true view: only +0.5 to +0.9. | H10 lost |
+
+**What these three phases add:**
+1. **No selection rule beats random on this setup**, even with a perfect view of the current model: coverage, errors, typical errors, typical, minus-the-easy. The best one, with the perfect view, gains ~1 to 4 points at 15 images per class, and nothing at 45.
+2. **The measured reason:** random is diverse by construction. Any rule that narrows the pick (atypical, typical) loses diversity, and last-layer repair mostly benefits from diversity. Harder images (more errors, higher loss) barely help.
+3. **The drift map is cheap but blurry.** At rank 8 it keeps most of the full map (30× fewer bytes), but it finds the easy images barely better than chance.
+4. **Two exploratory effects in a row vanished** when re-run on new seeds (phase 4 → 5, then 5 → 6). With ~20 conditions on 10 seeds, one or two intervals above 0 by chance are expected. That is why every data-driven idea was re-run before being believed.
+5. **Random saturates fast** (phase 6, 20 seeds): 78 % of the ceiling at 15 images per class, 84 % at 30, then ~87 % from 90 to 135.
+
+**Updated answer to gap (c):** no, and now even with an up-to-date view. To save bytes, the lever is not *which* images to send but *how many* (the low end of the curve, 5 to 30 per class) or *how to repair* (more than the last layer). The image-selection line is closed.
+
+Cost of the follow-up: ~1 h 20 of T4 GPU (17, 27 and 38 min), ~4 h 10 for the whole project. Data: `results/p12_phase4.json`, `p12_phase5.json`, `p12_phase6.json`.
 
 ## Sources
 - Measurements: `results/p12_phase1.json` to `p12_phase3b.json` (Kaggle, 11 and 12 Dec 2026). Phases 0 and 0b raw outputs were not archived; their numbers come from the run logs.

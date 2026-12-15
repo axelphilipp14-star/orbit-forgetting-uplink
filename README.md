@@ -1,6 +1,6 @@
 # orbit-forgetting-uplink
 
-**Status: finished, 12 Dec 2026.** Six experiments, about 2 h 50 of free Kaggle GPU. Full write-up: [`docs/REPORT.md`](docs/REPORT.md) (French: [`docs/RAPPORT_FR.md`](docs/RAPPORT_FR.md)).
+**Status: finished, 12 Dec 2026; follow-up added 15 Dec 2026 (phases 4 to 6).** Nine experiments, about 4 h 10 of free Kaggle GPU. Full write-up: [`docs/REPORT.md`](docs/REPORT.md) (French: [`docs/RAPPORT_FR.md`](docs/RAPPORT_FR.md)).
 
 ## What this is
 
@@ -20,9 +20,10 @@ We use EuroSAT (Sentinel-2 image patches, 10 land-cover classes). A ResNet-18 le
 | Ground images are the real lever | 45 to 135 images per class for ~90 % of the ceiling: 0.4 to 1.3 MB, 4 to 13 days of uplink | `results/p12_phase1.json` |
 | One mean per class instead of images | caps at ~60 % | `results/p12_phase1.json` |
 | Choosing images (coreset, BADGE) with the pre-launch model | 6 to 18 points worse than random | `results/p12_phase2.json` |
+| Choosing images with an up-to-date view (a rank-8 drift map sent down, 28 KB) | no rule beats random, even with a perfect view: errors, typical errors, minus-the-easy all land within ~±2 points at 45 images per class. Random is diverse, and diversity is what repairs | `results/p12_phase4.json` to `p12_phase6.json` (report section 12) |
 | Strong JPEG compression | quality 25 loses 5.3 points for bytes ÷ 2.07; quality 50 loses 2.3 points for about −42 % bytes | `results/p12_phase3.json` |
 
-Short version: **the satellite can do the first half alone, a bit more with random self-labelling. For the rest, no trick we tested replaces days of uplink.** Mostly a well-measured negative result.
+Short version: **the satellite can do the first half alone, a bit more with random self-labelling. For the rest, no trick we tested replaces days of uplink, not even choosing images with an up-to-date view.** Mostly a well-measured negative result.
 
 Limits: one dataset split at random (not by place), one model, one 2-task sequence, the same test set for every phase (never used for tuning). See section 10 of the report.
 
@@ -44,6 +45,9 @@ Local test on fake images (no GPU, no download): `python src/phase3b.py --faux`.
 | `phase2` | chosen images vs random | ≈ 26 min |
 | `phase3` | self-labelling and JPEG compression | ≈ 38 min |
 | `phase3b` | replication: random vs most-confident self-labelling | ≈ 19 min |
+| `phase4` | choosing with an up-to-date view (drift map) | ≈ 17 min |
+| `phase5` | misclassified but typical images | ≈ 27 min |
+| `phase6` | random minus the easiest images, 20 new seeds | ≈ 38 min |
 
 Code comments and variable names are in French.
 
